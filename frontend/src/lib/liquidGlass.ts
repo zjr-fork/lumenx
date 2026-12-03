@@ -41,7 +41,6 @@ type SurfaceRecord = {
   image?: SVGFEImageElement;
   filterId?: string;
   lensRevision: number;
-  mapKey?: string;
   materialAnimation?: Animation;
 };
 
@@ -677,7 +676,6 @@ async function attachLens(record: SurfaceRecord, readableStaticBackdrop: boolean
   const rim = Math.max(4, Math.min(44, shortSide / 3.5));
   const computed = getComputedStyle(surface);
   const radius = Math.min(shortSide / 2, getNumericRadius(computed.borderTopLeftRadius, shortSide / 2));
-  const mapKey = radius.toFixed(2) + ":" + rim.toFixed(2);
   const revision = ++record.lensRevision;
 
   try {
@@ -685,7 +683,6 @@ async function attachLens(record: SurfaceRecord, readableStaticBackdrop: boolean
     if (revision !== record.lensRevision || !surface.isConnected || !canUseLens(surface)) return;
     if (!record.filter) createSvgFilter(record, rect.width, rect.height);
     updateFilterGeometry(record, rect.width, rect.height, map);
-    record.mapKey = mapKey;
     // The filter URL is assigned only after the map image has decoded.
     surface.style.setProperty("--liquid-glass-lens-url", "url(#" + record.filterId + ")");
   } catch {
@@ -833,6 +830,7 @@ export function installLiquidGlass(): () => void {
 
     for (const [element, record] of records) {
       if (!found.has(element) || !element.isConnected) {
+        resizeObserver?.unobserve(element);
         record.svg?.remove();
         element.classList.remove("liquid-glass");
         element.removeAttribute("data-liquid-glass");
