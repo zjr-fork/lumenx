@@ -636,7 +636,11 @@
     "showKey": "Show key",
     "hide": "Hide",
     "show": "Show",
-    "copyKey": "Copy key"
+    "copyKey": "Copy key",
+    "glassTintLightLabel": "Light glass tint",
+    "glassTintLightHint": "Scale light-mode glass from 0× to 1.5×. 1× is the designed material.",
+    "glassTintDarkLabel": "Dark glass tint",
+    "glassTintDarkHint": "Scale dark-mode glass from 0× to 1.5×. 1× is the designed material."
   },
   "project": {
     "createTitle": "Create New Project",
