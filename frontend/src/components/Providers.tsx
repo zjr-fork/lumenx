@@ -7,6 +7,7 @@ import { getMessages } from '@/lib/i18n';
 import { LightboxProvider } from '@/components/shared/preview/LightboxProvider';
 import ToastContainer from '@/components/shared/ToastContainer';
 import { MotionConfig } from 'framer-motion';
+import { installLiquidGlass } from '@/lib/liquidGlass';
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const locale = useSettingsStore((s) => s.locale);
@@ -25,6 +26,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         // animations=false → 挂 html.no-motion，CSS 据此降低/禁用过渡动画
         document.documentElement.classList.toggle('no-motion', !animations);
     }, [animations]);
+
+    useEffect(() => installLiquidGlass(), []);
 
     useEffect(() => {
         document.documentElement.lang = locale;
