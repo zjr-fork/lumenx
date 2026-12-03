@@ -64,8 +64,12 @@ const SURFACES: SurfaceTarget[] = [
   // The only lens candidate: 36px previous/next controls over a static image.
   { selector: ".fixed.inset-4 button.w-9.h-9", key: "detail-image-navigation", lens: true },
 
+  // Comparison labels overlay active video; the dialog is animated, so CSS glass only.
+  { selector: "[role='dialog'][class*='left-1/2'][class*='top-1/2'] > div.grid > div.relative > div.absolute.left-2.top-2", key: "compare-video-top-label", lens: false },
+  { selector: "[role='dialog'][class*='left-1/2'][class*='top-1/2'] > div.grid > div.relative > div.absolute.bottom-2.left-2", key: "compare-video-bottom-label", lens: false },
+
   // Lightbox UI overlays can be over a live video or animated dialog; CSS glass only.
-  { selector: "[role='dialog'] button.h-9.w-9", key: "lightbox-toolbar-control", lens: false },
+  { selector: "[role='dialog'] > div.absolute.right-4.top-4 button.h-9", key: "lightbox-toolbar-control", lens: false },
   { selector: "[role='dialog'] a.h-9.w-9", key: "lightbox-toolbar-link", lens: false },
   { selector: "[role='dialog'] button.h-12.w-12", key: "lightbox-navigation", lens: false },
   { selector: "[role='dialog'] > div.rounded-full.border", key: "lightbox-counter", lens: false },
@@ -152,6 +156,9 @@ async function findImageCandidate(surface: HTMLElement, x: number, y: number): P
   const stack = document.elementsFromPoint(x, y);
   for (const candidate of stack) {
     if (ignoreSurfaceCandidate(candidate, surface)) continue;
+
+    // The Atelier grain is a decorative noise layer, not the wallpaper's scene color.
+    if (candidate.classList.contains("atelier-page-grain")) continue;
 
     if (candidate instanceof HTMLVideoElement) {
       return "video";
@@ -418,7 +425,7 @@ function cssAnimationFrame(style: CSSStyleDeclaration): Keyframe {
     "--liquid-glass-ink-secondary": style.getPropertyValue("--liquid-glass-ink-secondary").trim() || "rgb(60 60 67 / 0.70)",
     "--liquid-glass-icon-color": style.getPropertyValue("--liquid-glass-icon-color").trim() || "rgb(0 0 0)",
     "--liquid-glass-icon-opacity": style.getPropertyValue("--liquid-glass-icon-opacity").trim() || "0.86",
-  };
+  } as Keyframe;
 }
 
 function isChromiumLensSupported(): boolean {
@@ -633,7 +640,9 @@ function createSvgFilter(record: SurfaceRecord, width: number, height: number): 
   combined.setAttribute("result", "liquidGlassResult");
 
   filter.append(image, redDisplace, redOnly, greenDisplace, greenOnly, blueDisplace, blueOnly, redGreen, combined);
-  svg.appendChild(filter);
+  const defs = document.createElementNS(namespace, "defs");
+  defs.appendChild(filter);
+  svg.appendChild(defs);
   document.body.appendChild(svg);
 
   record.svg = svg;
@@ -808,8 +817,8 @@ export function installLiquidGlass(): () => void {
     for (const target of SURFACES) {
       const elements = Array.from(document.querySelectorAll<HTMLElement>(target.selector));
       elements
-      .filter((element) => target.key !== "task-queue-drawer" || getComputedStyle(element).position === "absolute")
-      .forEach((element, index) => {
+        .filter((element) => target.key !== "task-queue-drawer" || getComputedStyle(element).position === "absolute")
+        .forEach((element, index) => {
         found.add(element);
         if (!records.has(element)) {
           const identity = element.id || element.getAttribute("aria-label") || element.getAttribute("title") || "surface";
