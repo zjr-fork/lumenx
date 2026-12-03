@@ -867,7 +867,11 @@ export function installLiquidGlass(): () => void {
           resizeObserver?.observe(element);
           intersectionObserver?.observe(element);
         } else {
-          decorateTone(records.get(element)!);
+          const record = records.get(element)!;
+          element.classList.add("liquid-glass");
+          element.dataset.liquidGlass = "true";
+          element.dataset.liquidGlassKey = record.key;
+          decorateTone(record);
         }
       });
     }
