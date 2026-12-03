@@ -82,11 +82,33 @@ const SURFACES: SurfaceTarget[] = [
   { selector: "div.absolute.inset-0.grid.place-items-center > div.grid.h-9.w-9", key: "preview-video-play", lens: false },
   { selector: "div.absolute.inset-0.grid.place-items-center > div.grid.h-11.w-11", key: "shot-video-play", lens: false },
 
+  // Existing variant selector overlays on image viewers.
+  { selector: "div.relative.w-full > div.absolute.bottom-2.left-2 > div.flex.items-center", key: "variant-zoom-hint", lens: false },
+  { selector: "div.relative.w-full > div.absolute.inset-0.bg-overlay.z-10.backdrop-blur-sm", key: "variant-generating-overlay", lens: false },
+
   // Storyboard first-frame status badge, over the frame thumbnail.
   { selector: "div.w-full.aspect-video.relative > div.absolute.bottom-2.left-2", key: "storyboard-frame-status", lens: false },
 
   // Legacy AssetGrid hover overlay on generated image cards; it fades on hover.
   { selector: ".columns-2 .group.relative > div.absolute.inset-0.bg-gradient-to-t", key: "asset-grid-image-overlay", lens: false },
+
+  // VideoCreator: labels, selection scrims and controls over frame thumbnails.
+  { selector: ".grid-cols-1 > div.group.relative.aspect-video > div.absolute.inset-0.bg-overlay", key: "video-creator-frame-hover", lens: false },
+  { selector: ".grid-cols-1 > div.group.relative.aspect-video > div.absolute.top-1.left-1", key: "video-creator-frame-number", lens: false },
+  { selector: ".grid-cols-1 > div.group.relative.aspect-video > button.absolute.bottom-1.right-1", key: "video-creator-frame-action", lens: false },
+  { selector: "div.relative.w-24.aspect-video > button.absolute.top-1.right-1", key: "video-creator-selected-image-remove", lens: false },
+  { selector: "div.relative.aspect-video.bg-surface > div.absolute.inset-0.flex.items-center.justify-center.bg-overlay", key: "video-creator-image-loading", lens: false },
+
+  // VideoAssembly numbered labels sit over moving video or still-frame thumbnails.
+  { selector: "div.w-48.aspect-video.relative > div.absolute.top-2.left-2", key: "video-assembly-frame-number", lens: false },
+
+  // Asset inspector's floating star/close controls; its mobile panel is a drawer.
+  { selector: "aside.atelier-reveal > div.relative > button.absolute.top-3.left-3", key: "asset-inspector-star", lens: false },
+  { selector: "aside.atelier-reveal > div.relative > button.absolute.top-3.right-3.w-8.h-8", key: "asset-inspector-close", lens: false },
+  { selector: "aside.fixed.inset-0.z-50.w-full.atelier-reveal", key: "asset-inspector-panel", lens: false },
+
+  // Character workbench reverse-generation note overlays its reference image.
+  { selector: "div.bg-overlay.backdrop-blur-md.rounded-xl.p-6[class~='border-primary/30']", key: "character-upload-hint", lens: false },
 
   // Asset drawer is a sliding panel over the busy workbench; CSS glass only.
   { selector: ".fixed.inset-y-0.right-0.w-80.z-50", key: "asset-drawer", lens: false },
@@ -829,7 +851,12 @@ export function installLiquidGlass(): () => void {
     for (const target of SURFACES) {
       const elements = Array.from(document.querySelectorAll<HTMLElement>(target.selector));
       elements
-        .filter((element) => target.key !== "task-queue-drawer" || getComputedStyle(element).position === "absolute")
+        .filter((element) => {
+          const position = getComputedStyle(element).position;
+          if (target.key === "task-queue-drawer") return position === "absolute";
+          if (target.key === "asset-inspector-panel") return position === "fixed";
+          return true;
+        })
         .forEach((element, index) => {
         found.add(element);
         if (!records.has(element)) {
