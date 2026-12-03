@@ -833,6 +833,7 @@ export function installLiquidGlass(): () => void {
   let revision = 0;
   let disposed = false;
   let resizeObserver: ResizeObserver | null = null;
+  let intersectionObserver: IntersectionObserver | null = null;
 
   const schedule = () => {
     if (disposed || frame) return;
@@ -864,6 +865,7 @@ export function installLiquidGlass(): () => void {
           const record = makeRecord(element, target.key + ":" + identity + ":" + index, !!target.lens);
           records.set(element, record);
           resizeObserver?.observe(element);
+          intersectionObserver?.observe(element);
         } else {
           decorateTone(records.get(element)!);
         }
@@ -873,6 +875,7 @@ export function installLiquidGlass(): () => void {
     for (const [element, record] of records) {
       if (!found.has(element) || !element.isConnected) {
         resizeObserver?.unobserve(element);
+        intersectionObserver?.unobserve(element);
         record.svg?.remove();
         element.classList.remove("liquid-glass");
         element.removeAttribute("data-liquid-glass");
@@ -972,6 +975,7 @@ export function installLiquidGlass(): () => void {
     unsubscribe();
     mutationObserver.disconnect();
     resizeObserver?.disconnect();
+    intersectionObserver?.disconnect();
     document.removeEventListener("scroll", schedule, true);
     window.removeEventListener("resize", schedule);
     window.removeEventListener("load", schedule);
