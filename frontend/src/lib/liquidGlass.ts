@@ -739,29 +739,34 @@ function applyBackdropState(
 ): void {
   const element = record.element;
   const before = cssAnimationFrame(getComputedStyle(element));
-  const rawDensity = stats ? densityForBackdrop(stats, sharedInk) : 1;
+  const readableImage = !!stats?.readableImage;
+  const rawDensity = readableImage && stats ? densityForBackdrop(stats, sharedInk) : 1;
   const tintScale = isLightTheme(theme)
     ? useSettingsStore.getState().glassTintLight
     : useSettingsStore.getState().glassTintDark;
-  const safe = stats
+  const safe = readableImage && stats
     ? contrastSafeDensity(stats, mode, sharedInk, rawDensity, tintScale, element.dataset.glassTone === "error")
     : { density: 1, passes: true };
-  // Five density stops keep the light-glass tint at 6/10/14/18/22 percent.
-  const density = stats ? Math.round(safe.density * 4) / 4 : 1;
+  // Five density stops keep the default light-glass tint at 6/10/14/18/22 percent.
+  const density = readableImage ? Math.round(safe.density * 4) / 4 : 1;
 
   element.dataset.glassTheme = mode;
   element.dataset.glassInk = sharedInk;
   if (!safe.passes) element.dataset.glassContrastLimited = "true";
   else delete element.dataset.glassContrastLimited;
   element.style.setProperty("--liquid-glass-density", String(density));
-  element.style.setProperty("--liquid-glass-saturation-kept", String(saturationForBackdrop(stats)));
+  element.style.setProperty(
+    "--liquid-glass-saturation-kept",
+    String(readableImage ? saturationForBackdrop(stats) : 0.45)
+  );
   const after = cssAnimationFrame(getComputedStyle(element));
 
   // Animate registered numeric/color properties through WAAPI, leaving each
   // component's existing transform/opacity/hover transition untouched.
   const reducedMotion = document.documentElement.classList.contains("no-motion")
     || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reducedMotion && typeof element.animate === "function") {
+  const changed = Object.keys(after).some((key) => before[key] !== after[key]);
+  if (changed && !reducedMotion && typeof element.animate === "function") {
     record.materialAnimation?.cancel();
     record.materialAnimation = element.animate([before, after], {
       duration: 220,
@@ -770,7 +775,9 @@ function applyBackdropState(
     });
   }
 
-  saveInk(theme, record.key, sharedInk);
+  if (element.dataset.glassInk !== sharedInk || getStoredInk(theme, record.key) !== sharedInk) {
+    saveInk(theme, record.key, sharedInk);
+  }
 }
 
 export function installLiquidGlass(): () => void {
@@ -835,10 +842,15 @@ export function installLiquidGlass(): () => void {
       const rect = record.element.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     });
-    const sampled = await Promise.all(active.map(async (record) => ({
-      record,
-      stats: sampleOrFallback(await sampleBackdrop(record.element), mode),
-    })));
+    const sampled = await Promise.all(active.map(async (record) => {
+      const rect = record.element.getBoundingClientRect();
+      const visible = rect.bottom > 0 && rect.top < window.innerHeight
+        && rect.right > 0 && rect.left < window.innerWidth;
+      return {
+        record,
+        stats: sampleOrFallback(visible ? await sampleBackdrop(record.element) : null, mode),
+      };
+    }));
     if (disposed || currentRevision !== revision) return;
 
     // Surfaces aligned in one row share one ink decision.
