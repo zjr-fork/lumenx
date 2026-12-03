@@ -1243,7 +1243,7 @@ html {
 
 .liquid-glass {
   --liquid-glass-tint-alpha: clamp(
-    0,
+    0%,
     calc(
       (
         var(--liquid-glass-alpha-min) +
@@ -1276,7 +1276,7 @@ html {
     var(--liquid-glass-lens-url, );
   -webkit-backdrop-filter:
     blur(2px)
-    saturate(calc(var(--liquid-glass-filter-saturation) * var(--liquid-glass-saturation-kept)))
+    saturate(var(--liquid-glass-filter-saturation))
     brightness(var(--liquid-glass-filter-brightness))
     var(--liquid-glass-lens-url, );
   box-shadow: var(--liquid-glass-edge-shadow);
