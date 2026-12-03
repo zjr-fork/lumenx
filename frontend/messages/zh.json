@@ -636,7 +636,11 @@
     "showKey": "显示密钥",
     "hide": "隐藏",
     "show": "显示",
-    "copyKey": "复制密钥"
+    "copyKey": "复制密钥",
+    "glassTintLightLabel": "浅色模式玻璃浓度",
+    "glassTintLightHint": "调整浅色模式的玻璃色调强度，范围 0×–1.5×，1× 为默认材质。",
+    "glassTintDarkLabel": "深色模式玻璃浓度",
+    "glassTintDarkHint": "调整深色模式的玻璃色调强度，范围 0×–1.5×，1× 为默认材质。"
   },
   "project": {
     "createTitle": "创建新项目",
