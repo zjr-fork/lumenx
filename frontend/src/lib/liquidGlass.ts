@@ -447,7 +447,7 @@ function contrastSafeDensity(
   return { density: 1, passes: false };
 }
 
-function cssAnimationFrame(style: CSSStyleDeclaration): Keyframe {
+function cssAnimationFrame(style: CSSStyleDeclaration): PropertyIndexedKeyframes {
   return {
     "--liquid-glass-density": style.getPropertyValue("--liquid-glass-density").trim() || "0.5",
     "--liquid-glass-alpha-min": style.getPropertyValue("--liquid-glass-alpha-min").trim() || "6%",
@@ -461,7 +461,7 @@ function cssAnimationFrame(style: CSSStyleDeclaration): Keyframe {
     "--liquid-glass-ink-secondary": style.getPropertyValue("--liquid-glass-ink-secondary").trim() || "rgb(60 60 67 / 0.70)",
     "--liquid-glass-icon-color": style.getPropertyValue("--liquid-glass-icon-color").trim() || "rgb(0 0 0)",
     "--liquid-glass-icon-opacity": style.getPropertyValue("--liquid-glass-icon-opacity").trim() || "0.86",
-  } as Keyframe;
+  } as PropertyIndexedKeyframes;
 }
 
 function isChromiumLensSupported(): boolean {
@@ -802,7 +802,7 @@ function applyBackdropState(
   element.style.setProperty("--liquid-glass-density", String(density));
   element.style.setProperty(
     "--liquid-glass-saturation-kept",
-    String(readableImage ? saturationForBackdrop(stats) : 0.45)
+    String(readableImage && stats ? saturationForBackdrop(stats) : 0.45)
   );
   const after = cssAnimationFrame(getComputedStyle(element));
 
