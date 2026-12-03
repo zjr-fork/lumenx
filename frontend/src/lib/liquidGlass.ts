@@ -390,7 +390,7 @@ function contrastSafeDensity(
         : { r: 255, g: 255, b: 255 };
   const inkColor = ink === "light" ? { r: 255, g: 255, b: 255 } : { r: 0, g: 0, b: 0 };
   const inkOpacity = ink === "light" ? 0.94 : 0.86;
-  const firstStep = Math.ceil(startingDensity * 4) / 4;
+  const firstStep = Math.round(startingDensity * 4) / 4;
 
   for (let density = firstStep; density <= 1.001; density += 0.25) {
     const alpha = clamp((minimum + (maximum - minimum) * density) * tintScale, 0, 0.85);
@@ -411,6 +411,8 @@ function cssAnimationFrame(style: CSSStyleDeclaration): Keyframe {
     "--liquid-glass-alpha-max": style.getPropertyValue("--liquid-glass-alpha-max").trim() || "0.22",
     "--liquid-glass-saturation-kept": style.getPropertyValue("--liquid-glass-saturation-kept").trim() || "1",
     "--liquid-glass-highlight-strength": style.getPropertyValue("--liquid-glass-highlight-strength").trim() || "1",
+    "--liquid-glass-filter-saturation": style.getPropertyValue("--liquid-glass-filter-saturation").trim() || "1.8",
+    "--liquid-glass-filter-brightness": style.getPropertyValue("--liquid-glass-filter-brightness").trim() || "1",
     "--liquid-glass-tint-color": style.getPropertyValue("--liquid-glass-tint-color").trim() || "rgb(255 255 255)",
     "--liquid-glass-ink-primary": style.getPropertyValue("--liquid-glass-ink-primary").trim() || "rgb(0 0 0 / 0.86)",
     "--liquid-glass-ink-secondary": style.getPropertyValue("--liquid-glass-ink-secondary").trim() || "rgb(60 60 67 / 0.70)",
@@ -765,7 +767,7 @@ function applyBackdropState(
   // component's existing transform/opacity/hover transition untouched.
   const reducedMotion = document.documentElement.classList.contains("no-motion")
     || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const changed = Object.keys(after).some((key) => before[key] !== after[key]);
+  const changed = JSON.stringify(before) !== JSON.stringify(after);
   if (changed && !reducedMotion && typeof element.animate === "function") {
     record.materialAnimation?.cancel();
     record.materialAnimation = element.animate([before, after], {
