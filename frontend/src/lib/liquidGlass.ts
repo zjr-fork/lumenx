@@ -21,6 +21,7 @@ type SurfaceTarget = {
 type RGB = { r: number; g: number; b: number };
 type BackdropStats = {
   luminance: number;
+  rgb: RGB;
   texture: number;
   chroma: number;
   readableImage: boolean;
@@ -41,6 +42,7 @@ type SurfaceRecord = {
   filterId?: string;
   lensRevision: number;
   mapKey?: string;
+  materialAnimation?: Animation;
 };
 
 const SURFACES: SurfaceTarget[] = [
@@ -284,6 +286,7 @@ function calculateBackdropStats(samples: RGB[]): BackdropStats | null {
   }, 0);
   return {
     luminance: rgbLuminance(average),
+    rgb: average,
     texture: ranked[ranked.length - 1].luminance - ranked[0].luminance,
     chroma,
     readableImage: true,
@@ -343,6 +346,81 @@ function densityForBackdrop(stats: BackdropStats | null, ink: InkMode): number {
 function saturationForBackdrop(stats: BackdropStats | null): number {
   if (!stats) return 0.45;
   return Math.max(0.45, 1 - 0.75 * stats.chroma);
+}
+
+function wcagChannel(value: number): number {
+  const channel = value / 255;
+  return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+}
+
+function wcagLuminance(rgb: RGB): number {
+  return 0.2126 * wcagChannel(rgb.r)
+    + 0.7152 * wcagChannel(rgb.g)
+    + 0.0722 * wcagChannel(rgb.b);
+}
+
+function mixRgb(background: RGB, foreground: RGB, amount: number): RGB {
+  return {
+    r: background.r * (1 - amount) + foreground.r * amount,
+    g: background.g * (1 - amount) + foreground.g * amount,
+    b: background.b * (1 - amount) + foreground.b * amount,
+  };
+}
+
+function contrastRatio(a: number, b: number): number {
+  const lighter = Math.max(a, b);
+  const darker = Math.min(a, b);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function contrastSafeDensity(
+  stats: BackdropStats,
+  mode: ThemeMode,
+  ink: InkMode,
+  startingDensity: number,
+  tintScale: number,
+  errorTone: boolean
+): { density: number; passes: boolean } {
+  if (!stats.readableImage || tintScale <= 0) return { density: startingDensity, passes: true };
+
+  const minimum = errorTone ? 0.10 : mode === "dark" ? 0.16 : ink === "light" ? 0.10 : 0.06;
+  const maximum = errorTone ? 0.20 : mode === "dark" ? 0.38 : ink === "light" ? 0.30 : 0.22;
+  const tint = errorTone
+    ? { r: 190, g: 35, b: 45 }
+    : mode === "dark"
+      ? { r: 20, g: 20, b: 24 }
+      : ink === "light"
+        ? { r: 16, g: 18, b: 22 }
+        : { r: 255, g: 255, b: 255 };
+  const inkColor = ink === "light" ? { r: 255, g: 255, b: 255 } : { r: 0, g: 0, b: 0 };
+  const inkOpacity = ink === "light" ? 0.94 : 0.86;
+  const firstStep = Math.ceil(startingDensity * 4) / 4;
+
+  for (let density = firstStep; density <= 1.001; density += 0.25) {
+    const alpha = clamp((minimum + (maximum - minimum) * density) * tintScale, 0, 0.85);
+    const background = mixRgb(stats.rgb, tint, alpha);
+    const compositeInk = mixRgb(background, inkColor, inkOpacity);
+    const ratio = contrastRatio(wcagLuminance(compositeInk), wcagLuminance(background));
+    if (ratio >= 4.5) return { density, passes: true };
+  }
+
+  // Keep the specified ink opacity; max density is the only allowed contrast lever.
+  return { density: 1, passes: false };
+}
+
+function cssAnimationFrame(style: CSSStyleDeclaration): Keyframe {
+  return {
+    "--liquid-glass-density": style.getPropertyValue("--liquid-glass-density").trim() || "0.5",
+    "--liquid-glass-alpha-min": style.getPropertyValue("--liquid-glass-alpha-min").trim() || "0.06",
+    "--liquid-glass-alpha-max": style.getPropertyValue("--liquid-glass-alpha-max").trim() || "0.22",
+    "--liquid-glass-saturation-kept": style.getPropertyValue("--liquid-glass-saturation-kept").trim() || "1",
+    "--liquid-glass-highlight-strength": style.getPropertyValue("--liquid-glass-highlight-strength").trim() || "1",
+    "--liquid-glass-tint-color": style.getPropertyValue("--liquid-glass-tint-color").trim() || "rgb(255 255 255)",
+    "--liquid-glass-ink-primary": style.getPropertyValue("--liquid-glass-ink-primary").trim() || "rgb(0 0 0 / 0.86)",
+    "--liquid-glass-ink-secondary": style.getPropertyValue("--liquid-glass-ink-secondary").trim() || "rgb(60 60 67 / 0.70)",
+    "--liquid-glass-icon-color": style.getPropertyValue("--liquid-glass-icon-color").trim() || "rgb(0 0 0)",
+    "--liquid-glass-icon-opacity": style.getPropertyValue("--liquid-glass-icon-opacity").trim() || "0.86",
+  };
 }
 
 function isChromiumLensSupported(): boolean {
@@ -631,6 +709,7 @@ function sampleOrFallback(stats: BackdropStats | null, mode: ThemeMode): Backdro
   // Unreadable video/CORS/CSS layers use the active theme's ink and a dense tint.
   return {
     luminance: mode === "light" ? 0.75 : 0.15,
+    rgb: mode === "light" ? { r: 200, g: 200, b: 200 } : { r: 30, g: 30, b: 30 },
     texture: 0,
     chroma: 0,
     readableImage: false,
@@ -662,21 +741,40 @@ function applyBackdropState(
   sharedInk: InkMode,
   theme: string
 ): void {
-  const previous = record.element.dataset.glassInk as InkMode | undefined;
-  const stored = getStoredInk(theme, record.key);
-  const density = stats
-    ? densityForBackdrop(stats, sharedInk, mode)
-    : densityForBackdrop(null, initialInk(mode), mode);
+  const element = record.element;
+  const before = cssAnimationFrame(getComputedStyle(element));
+  const rawDensity = stats ? densityForBackdrop(stats, sharedInk) : 1;
+  const tintScale = isLightTheme(theme)
+    ? useSettingsStore.getState().glassTintLight
+    : useSettingsStore.getState().glassTintDark;
+  const safe = stats
+    ? contrastSafeDensity(stats, mode, sharedInk, rawDensity, tintScale, element.dataset.glassTone === "error")
+    : { density: 1, passes: true };
+  // Five density stops keep the light-glass tint at 6/10/14/18/22 percent.
+  const density = stats ? Math.round(safe.density * 4) / 4 : 1;
 
-  record.element.dataset.glassTheme = mode;
-  record.element.dataset.glassInk = sharedInk;
-  record.element.style.setProperty("--liquid-glass-density", String(stats ? density : 1));
-  record.element.style.setProperty("--liquid-glass-saturation-kept", String(saturationForBackdrop(stats)));
-  // The stored/previous value is kept for the next refresh/load; the row-level
-  // decision is shared to avoid adjacent controls switching ink independently.
+  element.dataset.glassTheme = mode;
+  element.dataset.glassInk = sharedInk;
+  if (!safe.passes) element.dataset.glassContrastLimited = "true";
+  else delete element.dataset.glassContrastLimited;
+  element.style.setProperty("--liquid-glass-density", String(density));
+  element.style.setProperty("--liquid-glass-saturation-kept", String(saturationForBackdrop(stats)));
+  const after = cssAnimationFrame(getComputedStyle(element));
+
+  // Animate registered numeric/color properties through WAAPI, leaving each
+  // component's existing transform/opacity/hover transition untouched.
+  const reducedMotion = document.documentElement.classList.contains("no-motion")
+    || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof element.animate === "function") {
+    record.materialAnimation?.cancel();
+    record.materialAnimation = element.animate([before, after], {
+      duration: 220,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      fill: "none",
+    });
+  }
+
   saveInk(theme, record.key, sharedInk);
-  void previous;
-  void stored;
 }
 
 export function installLiquidGlass(): () => void {
@@ -724,6 +822,8 @@ export function installLiquidGlass(): () => void {
         element.removeAttribute("data-glass-theme");
         element.removeAttribute("data-glass-ink");
         element.removeAttribute("data-glass-tone");
+        element.removeAttribute("data-glass-contrast-limited");
+        record.materialAnimation?.cancel();
         element.style.removeProperty("--liquid-glass-density");
         element.style.removeProperty("--liquid-glass-saturation-kept");
         element.style.removeProperty("--liquid-glass-lens-url");
@@ -821,6 +921,8 @@ export function installLiquidGlass(): () => void {
       record.element.removeAttribute("data-glass-theme");
       record.element.removeAttribute("data-glass-ink");
       record.element.removeAttribute("data-glass-tone");
+      record.element.removeAttribute("data-glass-contrast-limited");
+      record.materialAnimation?.cancel();
       record.element.style.removeProperty("--liquid-glass-density");
       record.element.style.removeProperty("--liquid-glass-saturation-kept");
       record.element.style.removeProperty("--liquid-glass-lens-url");
