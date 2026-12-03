@@ -1099,19 +1099,19 @@ html.atelier-light .atelier-new-tile:hover > span:first-child {
   initial-value: 0.5;
 }
 @property --liquid-glass-alpha-min {
-  syntax: "<number>";
+  syntax: "<percentage>";
   inherits: false;
-  initial-value: 0.06;
+  initial-value: 6%;
 }
 @property --liquid-glass-alpha-max {
-  syntax: "<number>";
+  syntax: "<percentage>";
   inherits: false;
-  initial-value: 0.22;
+  initial-value: 22%;
 }
 @property --liquid-glass-tint-alpha {
-  syntax: "<number>";
+  syntax: "<percentage>";
   inherits: false;
-  initial-value: 0.14;
+  initial-value: 14%;
 }
 @property --liquid-glass-saturation-kept {
   syntax: "<number>";
@@ -1170,8 +1170,8 @@ html {
 /* Light theme over a light/neutral image: clear white glass and dark ink. */
 .liquid-glass[data-glass-theme="light"][data-glass-ink="dark"] {
   --liquid-glass-tint-color: rgb(255 255 255);
-  --liquid-glass-alpha-min: 0.06;
-  --liquid-glass-alpha-max: 0.22;
+  --liquid-glass-alpha-min: 6%;
+  --liquid-glass-alpha-max: 22%;
   --liquid-glass-filter-saturation: calc(1 + ((1.8 * var(--liquid-glass-saturation-kept) - 1) * var(--liquid-glass-tint-scale)));
   --liquid-glass-filter-brightness: calc(1 + (0.06 * var(--liquid-glass-tint-scale)));
   --liquid-glass-highlight-strength: 1;
@@ -1193,8 +1193,8 @@ html {
 /* Light theme over a dark image: graphite tint and light ink. */
 .liquid-glass[data-glass-theme="light"][data-glass-ink="light"] {
   --liquid-glass-tint-color: rgb(16 18 22);
-  --liquid-glass-alpha-min: 0.10;
-  --liquid-glass-alpha-max: 0.30;
+  --liquid-glass-alpha-min: 10%;
+  --liquid-glass-alpha-max: 30%;
   --liquid-glass-filter-saturation: calc(1 + ((1.7 * var(--liquid-glass-saturation-kept) - 1) * var(--liquid-glass-tint-scale)));
   --liquid-glass-filter-brightness: calc(1 - (0.15 * var(--liquid-glass-tint-scale)));
   --liquid-glass-highlight-strength: 0.55;
@@ -1214,8 +1214,8 @@ html {
 /* Dark theme: low-luminance graphite slab, always-light ink. */
 .liquid-glass[data-glass-theme="dark"] {
   --liquid-glass-tint-color: rgb(20 20 24);
-  --liquid-glass-alpha-min: 0.16;
-  --liquid-glass-alpha-max: 0.38;
+  --liquid-glass-alpha-min: 16%;
+  --liquid-glass-alpha-max: 38%;
   --liquid-glass-filter-saturation: calc(1 + ((1.6 * var(--liquid-glass-saturation-kept) - 1) * var(--liquid-glass-tint-scale)));
   --liquid-glass-filter-brightness: calc(1 - (0.20 * var(--liquid-glass-tint-scale)));
   --liquid-glass-highlight-strength: 0.333;
@@ -1237,8 +1237,8 @@ html {
 /* A failed toast keeps its existing red semantic identity. */
 .liquid-glass[data-glass-tone="error"] {
   --liquid-glass-tint-color: rgb(190 35 45);
-  --liquid-glass-alpha-min: 0.10;
-  --liquid-glass-alpha-max: 0.20;
+  --liquid-glass-alpha-min: 10%;
+  --liquid-glass-alpha-max: 20%;
 }
 
 .liquid-glass {
@@ -1250,7 +1250,7 @@ html {
         (var(--liquid-glass-alpha-max) - var(--liquid-glass-alpha-min)) * var(--liquid-glass-density)
       ) * var(--liquid-glass-tint-scale)
     ),
-    0.85
+    85%
   );
   background:
     radial-gradient(
@@ -1266,7 +1266,7 @@ html {
     ),
     color-mix(
       in srgb,
-      var(--liquid-glass-tint-color) calc(var(--liquid-glass-tint-alpha) * 100%),
+      var(--liquid-glass-tint-color) var(--liquid-glass-tint-alpha),
       transparent
     );
   backdrop-filter:
@@ -1308,7 +1308,7 @@ html {
 
 /* Hover changes tint density only; it does not lift or grow the shadow. */
 .liquid-glass:hover {
-  --liquid-glass-tint-alpha: clamp(0, calc(var(--liquid-glass-tint-alpha) * 1.14), 0.9);
+  --liquid-glass-tint-alpha: clamp(0%, calc(var(--liquid-glass-tint-alpha) * 1.14), 90%);
 }
 
 /* Light-glass menu rows use a clear white highlight, never a gray wash. */
