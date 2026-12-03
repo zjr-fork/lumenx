@@ -580,9 +580,9 @@ function updateFilterGeometry(record: SurfaceRecord, width: number, height: numb
   });
 }
 
-async function attachLens(record: SurfaceRecord): Promise<void> {
+async function attachLens(record: SurfaceRecord, readableStaticBackdrop: boolean): Promise<void> {
   const surface = record.element;
-  if (!record.lens || !canUseLens(surface)) {
+  if (!record.lens || !readableStaticBackdrop || !canUseLens(surface)) {
     surface.style.removeProperty("--liquid-glass-lens-url");
     return;
   }
@@ -686,6 +686,7 @@ export function installLiquidGlass(): () => void {
   let frame = 0;
   let revision = 0;
   let disposed = false;
+  let resizeObserver: ResizeObserver | null = null;
 
   const schedule = () => {
     if (disposed || frame) return;
@@ -707,7 +708,9 @@ export function installLiquidGlass(): () => void {
         found.add(element);
         if (!records.has(element)) {
           const stablePart = element.id || element.getAttribute("aria-label") || element.getAttribute("title") || String(index);
-          records.set(element, makeRecord(element, target.key + ":" + stablePart, !!target.lens));
+          const record = makeRecord(element, target.key + ":" + stablePart, !!target.lens);
+          records.set(element, record);
+          resizeObserver?.observe(element);
         }
       });
     }
@@ -752,7 +755,7 @@ export function installLiquidGlass(): () => void {
       row.forEach((record) => {
         const stats = sampled.find((sample) => sample.record === record)?.stats ?? null;
         applyBackdropState(record, mode, stats, ink, theme);
-        void attachLens(record);
+        void attachLens(record, !!stats?.readableImage);
       });
     }
   };
@@ -787,7 +790,7 @@ export function installLiquidGlass(): () => void {
     attributeFilter: ["class", "src", "style"],
   });
 
-  const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+  resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
   if (resizeObserver) {
     records.forEach((record) => resizeObserver.observe(record.element));
   }
