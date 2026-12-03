@@ -150,7 +150,7 @@ type ImageCandidate = {
   position: string;
 };
 
-function findImageCandidate(surface: HTMLElement, x: number, y: number): ImageCandidate | "video" | null {
+async function findImageCandidate(surface: HTMLElement, x: number, y: number): Promise<ImageCandidate | "video" | null> {
   const stack = document.elementsFromPoint(x, y);
   for (const candidate of stack) {
     if (ignoreSurfaceCandidate(candidate, surface)) continue;
@@ -170,38 +170,21 @@ function findImageCandidate(surface: HTMLElement, x: number, y: number): ImageCa
       };
     }
 
-    const backgroundImage = getComputedStyle(candidate).backgroundImage;
-    const url = extractCssImageUrl(backgroundImage);
+    const style = getComputedStyle(candidate);
+    const url = extractCssImageUrl(style.backgroundImage);
     if (url) {
-      const cachedImage = document.querySelector<HTMLImageElement>(
-        "img[data-liquid-glass-background='" + CSS.escape(url) + "']"
-      );
-      if (cachedImage?.complete && cachedImage.naturalWidth > 0) {
+      const backgroundImage = await loadBackgroundImage(url);
+      if (backgroundImage) {
         return {
-          source: cachedImage,
+          source: backgroundImage,
           box: candidate.getBoundingClientRect(),
-          fit: getComputedStyle(candidate).backgroundSize.includes("contain") ? "contain" : "cover",
-          position: getComputedStyle(candidate).backgroundPosition,
+          fit: style.backgroundSize.includes("contain") ? "contain" : "cover",
+          position: style.backgroundPosition,
         };
       }
-      // CSS background assets are loaded asynchronously by the sampler cache.
-      const pendingImage = getCachedBackgroundImageSync(url);
-      if (pendingImage) {
-        return {
-          source: pendingImage,
-          box: candidate.getBoundingClientRect(),
-          fit: getComputedStyle(candidate).backgroundSize.includes("contain") ? "contain" : "cover",
-          position: getComputedStyle(candidate).backgroundPosition,
-        };
-      }
+      return null;
     }
   }
-  return null;
-}
-
-function getCachedBackgroundImageSync(_url: string): HTMLImageElement | null {
-  // Background-image decoding is intentionally asynchronous. DOM image/canvas
-  // sources are preferred here; cross-origin CSS backgrounds fall back dense.
   return null;
 }
 
@@ -316,7 +299,7 @@ async function sampleBackdrop(surface: HTMLElement): Promise<BackdropStats | nul
     for (let column = 0; column < 5; column += 1) {
       const x = rect.left + rect.width * ((column + 0.5) / 5);
       const y = rect.top + rect.height * ((row + 0.5) / 3);
-      const candidate = findImageCandidate(surface, x, y);
+      const candidate = await findImageCandidate(surface, x, y);
       if (!candidate || candidate === "video") return null;
       const rgb = readPixel(candidate, x, y);
       if (!rgb) return null;
@@ -350,7 +333,7 @@ function chooseInk(luminance: number, previous: InkMode | null, themeMode: Theme
   return luminance < 0.5 ? "light" : "dark";
 }
 
-function densityForBackdrop(stats: BackdropStats | null, ink: InkMode, themeMode: ThemeMode): number {
+function densityForBackdrop(stats: BackdropStats | null, ink: InkMode): number {
   if (!stats) return 1;
   const inkBrightness = ink === "light" ? 1 : 0;
   const closeness = 1 - Math.abs(stats.luminance - inkBrightness);
