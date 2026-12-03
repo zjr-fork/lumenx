@@ -184,7 +184,10 @@ function Section({
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
-  const { locale, theme, animations, setLocale, setTheme, setAnimations } = useSettingsStore();
+  const {
+    locale, theme, animations, glassTintLight, glassTintDark,
+    setLocale, setTheme, setAnimations, setGlassTintLight, setGlassTintDark,
+  } = useSettingsStore();
 
   const [active, setActive] = useState<SettingsCategory>("general");
 
@@ -478,6 +481,42 @@ export default function SettingsPage() {
               )}
             </button>
           ))}
+        </div>
+      </FormRow>
+
+      <FormRow label={t("glassTintLightLabel")} hint={t("glassTintLightHint")}>
+        <div className="flex items-center gap-3">
+          <input
+            type="range"
+            min="0"
+            max="1.5"
+            step="0.05"
+            value={glassTintLight}
+            onChange={(event) => setGlassTintLight(Number(event.currentTarget.value))}
+            aria-label={t("glassTintLightLabel")}
+            className="min-w-0 flex-1 accent-primary"
+          />
+          <output className="w-12 text-right font-mono text-[0.6875rem] tabular-nums text-text-secondary">
+            {glassTintLight.toFixed(2)}×
+          </output>
+        </div>
+      </FormRow>
+
+      <FormRow label={t("glassTintDarkLabel")} hint={t("glassTintDarkHint")}>
+        <div className="flex items-center gap-3">
+          <input
+            type="range"
+            min="0"
+            max="1.5"
+            step="0.05"
+            value={glassTintDark}
+            onChange={(event) => setGlassTintDark(Number(event.currentTarget.value))}
+            aria-label={t("glassTintDarkLabel")}
+            className="min-w-0 flex-1 accent-primary"
+          />
+          <output className="w-12 text-right font-mono text-[0.6875rem] tabular-nums text-text-secondary">
+            {glassTintDark.toFixed(2)}×
+          </output>
         </div>
       </FormRow>
 
