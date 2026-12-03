@@ -1255,14 +1255,14 @@ html {
   background:
     radial-gradient(
       ellipse 120% 120% at 0% 0%,
-      rgb(255 255 255 / calc(0.30 * var(--liquid-glass-highlight-strength))),
+      rgb(255 255 255 / calc(0.30 * var(--liquid-glass-highlight-strength) * var(--liquid-glass-tint-scale))),
       transparent 55%
     ),
     linear-gradient(
       180deg,
-      rgb(255 255 255 / calc(0.055 * var(--liquid-glass-highlight-strength))),
+      rgb(255 255 255 / calc(0.055 * var(--liquid-glass-highlight-strength) * var(--liquid-glass-tint-scale))),
       transparent 44%,
-      rgb(0 0 0 / calc(0.035 * var(--liquid-glass-highlight-strength)))
+      rgb(0 0 0 / calc(0.035 * var(--liquid-glass-highlight-strength) * var(--liquid-glass-tint-scale)))
     ),
     color-mix(
       in srgb,
