@@ -76,6 +76,21 @@ const SURFACES: SurfaceTarget[] = [
   // Toasts float over arbitrary page content; their semantic/error tint is retained.
   { selector: ".fixed.bottom-4.right-4 > div[class*='w-[340px]']", key: "toast-card", lens: false },
 
+  // Shared preview controls sit on static images or live video; all are CSS-only
+  // because the magnifier is under 32px and the play affordances animate.
+  { selector: "button.absolute.right-1.top-1.h-6.w-6", key: "preview-magnifier", lens: false },
+  { selector: "div.absolute.inset-0.grid.place-items-center > div.grid.h-9.w-9", key: "preview-video-play", lens: false },
+  { selector: "div.absolute.inset-0.grid.place-items-center > div.grid.h-11.w-11", key: "shot-video-play", lens: false },
+
+  // Storyboard first-frame status badge, over the frame thumbnail.
+  { selector: "div.w-full.aspect-video.relative > div.absolute.bottom-2.left-2", key: "storyboard-frame-status", lens: false },
+
+  // Legacy AssetGrid hover overlay on generated image cards; it fades on hover.
+  { selector: ".columns-2 .group.relative > div.absolute.inset-0.bg-gradient-to-t", key: "asset-grid-image-overlay", lens: false },
+
+  // Asset drawer is a sliding panel over the busy workbench; CSS glass only.
+  { selector: ".fixed.inset-y-0.right-0.w-80.z-50", key: "asset-drawer", lens: false },
+
   // Input/result labels in the Studio video comparison strip.
   { selector: "div.flex.h-32.relative.group > div.relative > div.absolute.top-2", key: "video-queue-media-label", lens: false },
 
