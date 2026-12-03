@@ -414,8 +414,8 @@ function contrastSafeDensity(
 function cssAnimationFrame(style: CSSStyleDeclaration): Keyframe {
   return {
     "--liquid-glass-density": style.getPropertyValue("--liquid-glass-density").trim() || "0.5",
-    "--liquid-glass-alpha-min": style.getPropertyValue("--liquid-glass-alpha-min").trim() || "0.06",
-    "--liquid-glass-alpha-max": style.getPropertyValue("--liquid-glass-alpha-max").trim() || "0.22",
+    "--liquid-glass-alpha-min": style.getPropertyValue("--liquid-glass-alpha-min").trim() || "6%",
+    "--liquid-glass-alpha-max": style.getPropertyValue("--liquid-glass-alpha-max").trim() || "22%",
     "--liquid-glass-saturation-kept": style.getPropertyValue("--liquid-glass-saturation-kept").trim() || "1",
     "--liquid-glass-highlight-strength": style.getPropertyValue("--liquid-glass-highlight-strength").trim() || "1",
     "--liquid-glass-filter-saturation": style.getPropertyValue("--liquid-glass-filter-saturation").trim() || "1.8",
