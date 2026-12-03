@@ -96,10 +96,6 @@ function getThemeMode(theme: string): ThemeMode {
   return isLightTheme(theme) ? "light" : "dark";
 }
 
-function initialInk(themeMode: ThemeMode): InkMode {
-  return themeMode === "dark" ? "light" : "dark";
-}
-
 function applyThemeScale(): void {
   const state = useSettingsStore.getState();
   const scale = isLightTheme(state.theme) ? state.glassTintLight : state.glassTintDark;
@@ -802,13 +798,17 @@ export function installLiquidGlass(): () => void {
 
     for (const target of SURFACES) {
       const elements = Array.from(document.querySelectorAll<HTMLElement>(target.selector));
-      elements.forEach((element, index) => {
+      elements
+      .filter((element) => target.key !== "task-queue-drawer" || getComputedStyle(element).position === "absolute")
+      .forEach((element, index) => {
         found.add(element);
         if (!records.has(element)) {
-          const stablePart = element.id || element.getAttribute("aria-label") || element.getAttribute("title") || String(index);
-          const record = makeRecord(element, target.key + ":" + stablePart, !!target.lens);
+          const identity = element.id || element.getAttribute("aria-label") || element.getAttribute("title") || "surface";
+          const record = makeRecord(element, target.key + ":" + identity + ":" + index, !!target.lens);
           records.set(element, record);
           resizeObserver?.observe(element);
+        } else {
+          decorateTone(records.get(element)!);
         }
       });
     }
